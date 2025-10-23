@@ -1,4 +1,4 @@
-# Ricci-Metric-Optimization (Master’s Thesis)
+# Improving Converge Detection for Plasma Transport Simulations through Evolutionary Optimization
 
 Repository for the master’s thesis on Improving Converge Detection for Plasma Transport Simulations through Evolutionary Optimization.
 
