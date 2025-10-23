@@ -13,9 +13,7 @@ from pymoo.operators.crossover.sbx import SBX
 from pymoo.operators.mutation.pm import PM
 from pymoo.operators.sampling.lhs import LHS
 
-PUNISHMENT = 20    # Penalización por encontrar un valor de Ricci cuando 
-                    # no debería haber convergencia o cuando se detecta
-                    # convergencia antes de lo esperado.
+PUNISHMENT = 20    
 
 class RicciSupervisedConvergenceProblem(Problem):
     def __init__(self, train_data, add_eps=False):
@@ -71,11 +69,9 @@ def run_experiments(train_data, test_data, n_runs=1, add_eps=False, seed=None,
         seed = seed if seed is not None else random.randint(0, 10000)
         problem = RicciSupervisedConvergenceProblem(train_data=train_data, add_eps=add_eps)
 
-        # Choose sampling operator. If not LHS, let pymoo use its default random sampler (do not pass None)
         use_lhs = isinstance(sampling, str) and sampling.lower() == 'lhs'
         sampling_str = 'lhs' if use_lhs else 'random'
 
-        # Normalize mutation probability: map 'auto'/None to a numeric value compatible with current pymoo (1 / n_var)
         if (mutation_prob is None) or (isinstance(mutation_prob, str) and mutation_prob.lower() == 'auto'):
             pm_prob_eff = 1.0 / float(problem.n_var)
             mut_print = f"auto->{pm_prob_eff:.4f}"
@@ -83,7 +79,6 @@ def run_experiments(train_data, test_data, n_runs=1, add_eps=False, seed=None,
             pm_prob_eff = float(mutation_prob)
             mut_print = f"{pm_prob_eff:.4f}"
 
-        # Optional logging of GA hyperparameters
         print(f"[GA] pop={pop_size}, n_gen={n_gen}, cxp={crossover_prob}, cx_eta={crossover_eta}, mutp={mut_print}, mut_eta={mutation_eta}, sampling={sampling_str}, dup={eliminate_duplicates}, seed={seed}")
 
         ga_kwargs = dict(
@@ -100,22 +95,20 @@ def run_experiments(train_data, test_data, n_runs=1, add_eps=False, seed=None,
 
         res = minimize(problem, algorithm, termination, verbose=verbose, seed=seed, save_history=True)
 
-        print("\n- Mejores parámetros -")
+        print("\n- Best parameters -")
         if problem.add_eps:
             print(f"d0 = {res.X[0]:.4f}, lambda = {res.X[1]:.4f} eps = {res.X[2]:.4f}")
         else:
-            print("eps = None")
+            print(f"d0 = {res.X[0]:.4f}, lambda = {res.X[1]:.4f} eps = None")
 
         evaluation = evaluate_solution(res.X[0], res.X[1], test_data)
-        print(f"Evaluación en datos de prueba: {evaluation:.4f}")
+        print(f"Evaluation on test data: {evaluation:.4f}")
 
-        # Extract fitness history for each generation
         fitness_history = []
         if hasattr(res, "history") and res.history is not None:
             try:
                 fitness_history = [float(evaluator.opt[0].F[0]) if hasattr(evaluator, "opt") else None for evaluator in res.history]
             except Exception:
-                # Fallback if structure differs
                 try:
                     fitness_history = [float(ev.pop.get("F").min()) for ev in res.history if hasattr(ev, "pop")]
                 except Exception:

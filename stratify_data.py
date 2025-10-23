@@ -25,19 +25,15 @@ def generate_labeled_data(path, seed=None, k_folds=5):
 
     all_keys = list(json_data.keys())
 
-    # Dividimos en convergidos y no convergidos
     conv_keys = [k for k in all_keys if k in conv]
     not_conv_keys = [k for k in all_keys if k not in conv]
 
-    # Shuffle
     random.seed(seed)
     random.shuffle(conv_keys)
     random.shuffle(not_conv_keys)
 
-    # Dividir en k_folds grupos estratificados)
     folds = {i: {} for i in range(k_folds)}
 
-    # Dividir convergidos en folds
     conv_fold_sizes = [len(conv_keys) // k_folds] * k_folds
     for i in range(len(conv_keys) % k_folds):
         conv_fold_sizes[i] += 1
@@ -52,7 +48,6 @@ def generate_labeled_data(path, seed=None, k_folds=5):
             }
         start += size
 
-    # Dividir no convergidos en folds
     not_conv_fold_sizes = [len(not_conv_keys) // k_folds] * k_folds
     for i in range(len(not_conv_keys) % k_folds):
         not_conv_fold_sizes[i] += 1
@@ -67,7 +62,6 @@ def generate_labeled_data(path, seed=None, k_folds=5):
             }
         start += size
 
-    # Guardar archivo
     if not os.path.exists("DATA"):
         os.makedirs("DATA")
     with open("DATA/labeled_folds.json", "w") as f:

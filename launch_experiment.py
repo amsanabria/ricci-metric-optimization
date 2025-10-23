@@ -1,4 +1,4 @@
-# kfold_runner.py
+import os
 import argparse
 import json
 import datetime
@@ -6,19 +6,16 @@ import random
 import inspect
 from stratify_data import generate_labeled_data
 from algorithm import run_experiments
-# from algorithm_robust import run_experiments
 
 def main(data_path, K=5, N=32, stratify_seed=None, algorithm_seed=None, add_eps=False,
          pop_size=None, n_gen=None,
          crossover_prob=None, crossover_eta=None,
          mutation_prob=None, mutation_eta=None,
          sampling=None, eliminate_duplicates=None,
-         verbose=None,
-         show_bars=None, n_gen_target=None):
+         verbose=None):
     stratify_seed = stratify_seed if stratify_seed is not None else random.randint(0, 10000)
     algorithm_seed = algorithm_seed if algorithm_seed is not None else random.randint(0, 10000)
 
-    # Build algorithm kwargs from provided arguments (only pass those supported)
     candidate_kwargs = {
         "pop_size": pop_size,
         "n_gen": n_gen,
@@ -29,24 +26,18 @@ def main(data_path, K=5, N=32, stratify_seed=None, algorithm_seed=None, add_eps=
         "sampling": sampling,
         "eliminate_duplicates": eliminate_duplicates,
         "verbose": verbose,
-        # algorithm_robust extras
-        "show_bars": show_bars,
-        "n_gen_target": n_gen_target,
     }
-    # Drop None values
     candidate_kwargs = {k: v for k, v in candidate_kwargs.items() if v is not None}
 
-    # Filter only parameters accepted by the imported run_experiments
     sig = inspect.signature(run_experiments)
     algo_kwargs = {k: v for k, v in candidate_kwargs.items() if k in sig.parameters}
 
-    # Build a dict of actual algorithm parameters used (merge provided with defaults)
     param_names = [
         "pop_size", "n_gen",
         "crossover_prob", "crossover_eta",
         "mutation_prob", "mutation_eta",
         "sampling", "eliminate_duplicates",
-        "verbose", "show_bars", "n_gen_target",
+        "verbose",
     ]
     algo_params_used = {}
     for name in param_names:
@@ -58,7 +49,6 @@ def main(data_path, K=5, N=32, stratify_seed=None, algorithm_seed=None, add_eps=
                 if default is not inspect._empty:
                     algo_params_used[name] = default
 
-    # Generar folds
     generate_labeled_data(path=data_path, seed=stratify_seed, k_folds=K)
 
     with open("DATA/labeled_folds.json", "r") as f:
@@ -78,16 +68,13 @@ def main(data_path, K=5, N=32, stratify_seed=None, algorithm_seed=None, add_eps=
         "folds": []
     }
 
-    # Loop sobre los folds
     for i in range(K):
-        # Train = todos menos el fold i
         train_data = {}
         for j in range(K):
             if j != i:
                 train_data.update(folds[str(j)])
         test_data = folds[str(i)]
 
-        # Derivar seeds para este fold
         runs_seeds = []
         if algorithm_seed is not None:
             runs_seeds = [algorithm_seed + i*1000 + r for r in range(N)]
@@ -107,8 +94,6 @@ def main(data_path, K=5, N=32, stratify_seed=None, algorithm_seed=None, add_eps=
 
         results_json["folds"].append(fold_result)
 
-    # Guardar todo en un único JSON
-    import os
     if not os.path.exists("RESULTS"):
         os.makedirs("RESULTS")
 
@@ -140,10 +125,6 @@ if __name__ == "__main__":
     parser.add_argument("--no-duplicates", action="store_true", help="Disable eliminate_duplicates")
     parser.add_argument("--verbose", action="store_true", help="Enable pymoo verbose output")
     parser.add_argument("--no-verbose", action="store_true", help="Disable pymoo verbose output")
-    # Bars/options specific to algorithm_robust
-    parser.add_argument("--show-bars", action="store_true", help="Show tqdm progress bars if supported by algorithm")
-    parser.add_argument("--no-show-bars", action="store_true", help="Hide tqdm progress bars")
-    parser.add_argument("--n-gen-target", type=int, default=None, help="Target generations per run (algorithm_robust)")
 
     args = parser.parse_args()
     main(
@@ -161,7 +142,5 @@ if __name__ == "__main__":
         mutation_eta=args.mutation_eta,
         sampling=args.sampling,
         eliminate_duplicates=(False if args.no_duplicates else None),
-        verbose=(True if args.verbose else (False if args.no_verbose else None)),
-        show_bars=(True if args.show_bars else (False if args.no_show_bars else None)),
-        n_gen_target=args.n_gen_target,
+        verbose=(True if args.verbose else (False if args.no_verbose else None))
     )
