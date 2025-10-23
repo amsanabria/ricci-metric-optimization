@@ -1,6 +1,7 @@
 # Ricci-Metric-Optimization (Master’s Thesis)
 
-Repository for the master’s thesis on Ricci metric optimization for plasma convergence detection.
+Repository for the master’s thesis on Improving Converge Detection for Plasma Transport Simulations through Evolutionary Optimization.
+
 
 ## Clone the repository  
 ```bash
